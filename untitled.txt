@@ -1,0 +1,359 @@
+```react
+import React, { useState, useMemo } from 'react';
+import { 
+  Search, 
+  ChevronRight, 
+  CheckCircle2, 
+  ArrowLeft, 
+  Copy, 
+  Info,
+  Download
+} from 'lucide-react';
+
+const App = () => {
+  const [view, setView] = useState('selection'); 
+  const [selectedBank, setSelectedBank] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showCopyAlert, setShowCopyAlert] = useState(false);
+  const [copyText, setCopyText] = useState('Nomor berhasil disalin');
+
+  // Ikon SeaBank Kustom (SVG)
+  const SeaBankLogo = () => (
+    <svg viewBox="0 0 100 100" className="w-full h-full p-2" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="20" fill="#FF5722"/>
+      <path d="M25 45C35 35 45 55 55 45C65 35 75 55 85 45" stroke="white" strokeWidth="8" strokeLinecap="round"/>
+      <path d="M15 65C25 55 35 75 45 65C55 55 65 75 75 65" stroke="white" strokeWidth="8" strokeLinecap="round" opacity="0.7"/>
+    </svg>
+  );
+
+  const bankList = [
+    // Virtual Accounts - Semua atas nama LADANGPAY
+    { 
+      id: 'mandiri-va', 
+      name: 'Mandiri Virtual Account', 
+      va: '886080384215347',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '🏛️', 
+      color: 'bg-yellow-500', 
+      group: 'Virtual Account' 
+    },
+    { 
+      id: 'bri-va', 
+      name: 'BRIVA (BRI)', 
+      va: '136200685963409709',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '🏬', 
+      color: 'bg-blue-800', 
+      group: 'Virtual Account' 
+    },
+    { 
+      id: 'bni-va', 
+      name: 'BNI Virtual Account', 
+      va: '9881002751884873',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '🏢', 
+      color: 'bg-orange-600', 
+      group: 'Virtual Account' 
+    },
+    // Transfer Bank (Manual) - SeaBank atas nama Herbin tonsa uly Samosir
+    { 
+      id: 'seabank-manual', 
+      name: 'SeaBank', 
+      va: '901160754318',
+      owner: 'Herbin tonsa uly Samosir',
+      iconType: 'custom',
+      color: 'bg-transparent', 
+      group: 'Transfer Bank (Manual)' 
+    },
+    // E-Wallets
+    { 
+      id: 'gopay', 
+      name: 'GoPay', 
+      va: '085282956502',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '📱', 
+      color: 'bg-cyan-500', 
+      group: 'E-Wallet' 
+    },
+    { 
+      id: 'dana', 
+      name: 'DANA', 
+      va: '085282956502',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '💙', 
+      color: 'bg-blue-400', 
+      group: 'E-Wallet' 
+    },
+    { 
+      id: 'ovo', 
+      name: 'OVO', 
+      va: '081213304114',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '💜', 
+      color: 'bg-purple-600', 
+      group: 'E-Wallet' 
+    },
+    { 
+      id: 'qris', 
+      name: 'QRIS', 
+      image: 'https://i.ibb.co.com/hTtcxgw/61e75539-7fa2-4e50-b19e-fdeaf37d727b-JPEG.png',
+      owner: 'LADANGPAY',
+      iconType: 'emoji',
+      icon: '🔳', 
+      color: 'bg-red-500', 
+      group: 'QR Code' 
+    },
+  ];
+
+  const filteredBanks = useMemo(() => {
+    return bankList.filter(bank => 
+      bank.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery]);
+
+  const handleSelectBank = (bank) => {
+    setLoading(true);
+    setTimeout(() => {
+      setSelectedBank(bank);
+      setView('details');
+      setLoading(false);
+    }, 600);
+  };
+
+  const copyToClipboard = (text) => {
+    if (!text) return;
+    const el = document.body.appendChild(document.createElement('textarea'));
+    el.value = text;
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    
+    setCopyText('Nomor berhasil disalin');
+    setShowCopyAlert(true);
+    setTimeout(() => setShowCopyAlert(false), 2000);
+  };
+
+  const BankIcon = ({ bank, size = "w-11 h-11" }) => {
+    if (bank.iconType === 'custom') {
+      return (
+        <div className={`${size} overflow-hidden rounded-xl shadow-sm`}>
+          <SeaBankLogo />
+        </div>
+      );
+    }
+    return (
+      <div className={`${size} ${bank.color} rounded-xl flex items-center justify-center text-xl shadow-inner text-white`}>
+        {bank.icon}
+      </div>
+    );
+  };
+
+  const renderSelection = () => (
+    <div className="max-w-md mx-auto bg-white min-h-screen shadow-lg flex flex-col">
+      <div className="p-6 border-b sticky top-0 bg-white z-10">
+        <h1 className="text-xl font-bold text-gray-800">Metode Pembayaran</h1>
+        <p className="text-sm text-gray-500 mt-1">Pilih metode pembayaran LadangPay</p>
+        
+        <div className="relative mt-4">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <input 
+            type="text"
+            placeholder="Cari bank atau e-wallet..."
+            className="w-full pl-10 pr-4 py-3 border border-gray-100 bg-gray-50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all text-sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="p-4 space-y-6 flex-grow overflow-y-auto pb-10">
+        {['Virtual Account', 'Transfer Bank (Manual)', 'E-Wallet', 'QR Code'].map(group => {
+          const groupBanks = filteredBanks.filter(b => b.group === group);
+          if (groupBanks.length === 0) return null;
+          
+          return (
+            <div key={group}>
+              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3 px-2">
+                {group}
+              </h3>
+              <div className="space-y-2">
+                {groupBanks.map(bank => (
+                  <button
+                    key={bank.id}
+                    onClick={() => handleSelectBank(bank)}
+                    className="w-full flex items-center justify-between p-4 hover:bg-orange-50/50 border border-transparent hover:border-orange-100 rounded-2xl transition-all group active:scale-[0.98]"
+                  >
+                    <div className="flex items-center gap-4">
+                      <BankIcon bank={bank} />
+                      <span className="font-semibold text-gray-700">{bank.name}</span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-orange-500 transition-colors" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderDetails = () => (
+    <div className="max-w-md mx-auto bg-gray-50 min-h-screen pb-10">
+      <div className="bg-white p-6 border-b flex items-center gap-4 sticky top-0 z-10">
+        <button onClick={() => setView('selection')} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <ArrowLeft className="w-5 h-5 text-gray-600" />
+        </button>
+        <h2 className="text-lg font-bold text-gray-800">Instruksi Pembayaran</h2>
+      </div>
+
+      <div className="p-6">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-8 text-center">
+          <div className="flex items-center gap-3 mb-6 text-left">
+            <BankIcon bank={selectedBank} size="w-12 h-12" />
+            <div>
+              <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Metode Terpilih</p>
+              <p className="font-bold text-gray-800">{selectedBank.name}</p>
+            </div>
+          </div>
+
+          {selectedBank.id === 'qris' ? (
+            <div className="space-y-4">
+              <div className="bg-white p-2 border-2 border-gray-100 rounded-2xl inline-block shadow-inner overflow-hidden">
+                <img 
+                  src={selectedBank.image} 
+                  alt="Kode QRIS" 
+                  className="w-full max-w-[240px] mx-auto rounded-lg"
+                />
+              </div>
+              <p className="text-sm font-bold text-gray-700">Scan Kode QR di atas</p>
+              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest -mt-2">An. {selectedBank.owner}</p>
+              <button 
+                onClick={() => window.open(selectedBank.image, '_blank')}
+                className="flex items-center gap-2 mx-auto text-orange-600 font-bold text-xs bg-orange-50 px-5 py-3 rounded-xl hover:bg-orange-100 transition-all active:scale-95 border border-orange-100 shadow-sm"
+              >
+                <Download className="w-4 h-4" />
+                Lihat / Simpan QRIS
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4 text-left">
+              <div>
+                <p className="text-sm text-gray-500 mb-2 font-medium">
+                  {selectedBank.group === 'E-Wallet' ? 'Nomor Ponsel' : 'Nomor Rekening'}
+                </p>
+                <div className="flex items-center justify-between bg-gray-50 p-4 rounded-xl border border-dashed border-gray-300 min-h-[64px] mb-4">
+                  <span className="text-lg font-mono font-bold text-gray-800 tracking-wider break-all mr-2">
+                    {selectedBank.va || '-'}
+                  </span>
+                  {selectedBank.va && (
+                    <button 
+                      onClick={() => copyToClipboard(selectedBank.va)}
+                      className="text-orange-600 hover:bg-orange-100 p-2 rounded-lg transition-colors shrink-0"
+                    >
+                      <Copy className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+                {selectedBank.owner && (
+                  <div className="bg-gray-50 p-4 rounded-xl">
+                    <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Nama Pemilik Rekening / Merchant</p>
+                    <p className="font-bold text-gray-800 text-sm uppercase tracking-tight">{selectedBank.owner}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 px-1 text-gray-500">
+            <Info className="w-4 h-4" />
+            <h4 className="font-bold text-sm">Langkah Pembayaran</h4>
+          </div>
+          <div className="space-y-2">
+            {(selectedBank.id === 'qris' ? [
+              "Buka aplikasi perbankan atau e-wallet Anda",
+              "Pilih menu 'Scan' atau 'Bayar'",
+              "Scan gambar QRIS LadangPay",
+              "Selesaikan transaksi dan simpan bukti bayar"
+            ] : selectedBank.group === 'E-Wallet' ? [
+              "Buka aplikasi " + selectedBank.name,
+              "Pilih menu Kirim atau Transfer",
+              "Masukkan nomor ponsel di atas",
+              "Konfirmasi nama penerima: " + selectedBank.owner,
+              "Selesaikan transaksi"
+            ] : selectedBank.group === 'Transfer Bank (Manual)' ? [
+              "Buka aplikasi perbankan (SeaBank atau bank lain)",
+              "Pilih menu Transfer",
+              "Masukkan nomor rekening SeaBank di atas",
+              "Pastikan nama penerima adalah: " + selectedBank.owner,
+              "Simpan bukti transfer untuk verifikasi manual"
+            ] : [
+              "Buka aplikasi mobile banking Anda",
+              "Pilih menu Transfer ke Virtual Account",
+              "Masukkan nomor VA yang tertera di atas",
+              "Pastikan nama muncul sebagai: " + selectedBank.owner,
+              "Transaksi selesai, simpan notifikasi"
+            ]).map((step, i) => (
+              <div key={i} className="flex gap-4 p-4 bg-white rounded-2xl border border-gray-100">
+                <span className="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center text-[10px] font-black text-orange-600 shrink-0">
+                  {i + 1}
+                </span>
+                <p className="text-sm text-gray-600 font-medium leading-relaxed">{step}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bg-gray-100 min-h-screen font-sans antialiased text-gray-900">
+      {loading && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-12 border-[3px] border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-xs font-bold text-orange-600 tracking-widest uppercase">Memproses</p>
+          </div>
+        </div>
+      )}
+
+      {showCopyAlert && (
+        <div className="fixed top-8 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in-down">
+          <div className="bg-gray-900 text-white px-6 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10">
+            <CheckCircle2 className="w-4 h-4 text-green-400" />
+            <span className="text-xs font-bold">{copyText}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="min-h-screen">
+        {view === 'selection' && renderSelection()}
+        {view === 'details' && renderDetails()}
+      </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes fade-in-down {
+          0% { opacity: 0; transform: translate(-50%, -20px); }
+          100% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-fade-in-down {
+          animation: fade-in-down 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
+
+```
